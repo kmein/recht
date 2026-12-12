@@ -6,7 +6,7 @@ module Recht.Scraper (lawEntries, lawFromEntry) where
 import Control.Applicative
 import Control.Monad (guard)
 import Data.List (dropWhileEnd, stripPrefix)
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, listToMaybe)
 import qualified Data.Text as Text
 import Recht.Cache
 import Recht.Types
@@ -54,11 +54,14 @@ getLaw url =
   fmap (fromMaybe (error $ "Gesetz unter " <> url <> " konnte nicht gelesen werden.")) $
     scrapeURL url $
       chroot ("div" @: ["id" @= "container"]) $ do
-        (lawTitle, lawAbbreviation, lawDate, lawId) <- chroot ("div" @: [hasClass "jnnorm", "title" @= "Rahmen"]) $ do
+        (lawTitle, lawAbbreviation, lawDate, lawId, lawVollzitat, lawFootnotes) <- chroot ("div" @: [hasClass "jnnorm", "title" @= "Rahmen"]) $ do
           lawTitle <- Text.strip <$> text ("div" @: [hasClass "jnheader"] // "h1")
           [lawAbbreviation, lawDate] <- texts $ "div" @: [hasClass "jnheader"] // "p"
           lawId <- attr "id" anySelector
-          return (lawTitle, lawAbbreviation, lawDate, lawId)
+          -- the first paragraph is the label "Vollzitat:"
+          lawVollzitat <- listToMaybe . map Text.strip . drop 1 <$> texts ("div" @: [hasClass "jnzitat"] // "p")
+          lawFootnotes <- innerHTMLs ("div" @: [hasClass "jnfussnote"] // "div" @: [hasClass "jurAbsatz"])
+          return (lawTitle, lawAbbreviation, lawDate, lawId, lawVollzitat, lawFootnotes)
         lawNorms <- chroots ("div" @: [hasClass "jnnorm", "title" @= "Einzelnorm"]) norm
         return Law {..}
   where

@@ -27,6 +27,8 @@ data Law = Law
     lawAbbreviation :: Text,
     lawDate :: Text,
     lawId :: Text,
+    lawVollzitat :: Maybe Text,
+    lawFootnotes :: [Text],
     lawNorms :: [Norm]
   }
   deriving (Show, Generic)

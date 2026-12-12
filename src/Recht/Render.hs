@@ -50,8 +50,12 @@ prettyLaw law@Law {..} =
     mapMaybe stringToMaybe $
       [ prettyLawTitle law,
         "% " <> Plain lawDate,
-        " "
+        "% Jurabk: " <> Plain lawAbbreviation,
+        "% Doknr: " <> Plain lawId
       ]
+        ++ maybe [] (\zitat -> ["% Vollzitat: " <> Plain zitat]) lawVollzitat
+        ++ [" "]
+        ++ map (Plain . (<> "\n") . Text.stripEnd . htmlToPlain) lawFootnotes
         ++ map (prettyNorm Nothing) lawNorms
 
 prettyNormTitle :: Norm -> Blessings Text
